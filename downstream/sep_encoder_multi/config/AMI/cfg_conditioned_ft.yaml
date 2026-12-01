@@ -1,0 +1,68 @@
+runner:
+  total_steps: 100000
+  gradient_clipping: 1.0
+  gradient_accumulate_steps: 1
+  log_step: 500
+  eval_step: 4000
+  save_step: 4000
+  max_keep: 1
+  eval_dataloaders: [dev]
+  evaluate_ratio: 1.0
+
+optimizer:
+  name: AdamW
+  lr: 4.0e-4
+
+downstream_expert:
+  datarc:
+    num_speakers: 2
+    loss_type: L1
+    mask_type: AM
+    rate: 16000
+    chunk_size: 4.0
+    n_fft: 512
+    hop_length: 160
+    win_length: 400
+    ref_channel: 0
+    spatial_scp: spatial.scp
+    spatial_fft: 1024
+    spatial_shift: 320
+    spatial_channels: [0, 2, 4, 6]
+    spatial_fmin: 125
+    spatial_fmax: 3500
+  loaderrc:
+    num_workers: 8
+    train_batchsize: 32
+    eval_batchsize: 1
+    train_dir: /scratch/hpc-prf-nt2/deegen/deploy/CSPB/s3prl/s3prl/downstream/sep_ami/2spk_reverb_diffuse/MDM/train
+    dev_dir: /scratch/hpc-prf-nt2/deegen/deploy/CSPB/s3prl/s3prl/downstream/sep_ami/2spk_reverb_diffuse/MDM/dev
+    test_dir: /scratch/hpc-prf-nt2/deegen/deploy/CSPB/s3prl/s3prl/downstream/sep_ami/2spk_reverb_diffuse/MDM/test
+  modelrc:
+    mode: conditioned
+    mask_activation: none
+    hidden_size: 256
+    rnn_layers: 3
+    dropout: 0.1
+    loss_type: L1
+    mask_type: AM
+    spatial_encoder:
+      checkpoint: false # /scratch/hpc-prf-nt2/deegen/deploy/CSPB/s3prl/s3prl/exp/sep_encoder/spatial_pretrain/best-states-dev.ckpt
+      freeze: false
+      output_dim: 256
+      share_mag_phase_attention: true
+      config:
+        ffn: 1024
+        num_layer_aux: 5
+        max_num_spk: 4
+        sin_cos: true
+        attention_in_aux: 216
+        attention_in: 256
+        ffn_hidden: 1024
+        num_head: 4
+        num_layer: 4
+        dropout: 0.1
+        chunk_size: 4
+        use_posi: false
+        output_activate_function: false
+        max_speakers_per_chunk: 4
+        selected_channel: 0
