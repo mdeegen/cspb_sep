@@ -1,0 +1,94 @@
+# Hidden directories (e.g. .vscode/, .idea/, .cache/)
+.*/
+
+# Hidden files (e.g. .env, .DS_Store)
+.*
+!.gitignore
+!.github/
+!.gitmodules
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDEs and editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Operating systems
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.temp
+
+# Build and cache directories
+.cache/
+tmp/
+temp/
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+.pnpm-store/
+
+# Compiled binaries
+*.o
+*.so
+*.dll
+*.exe
+*.class
+
+# Archives
+*.zip
+*.tar
+*.gz
+*.7z
+
+__init__.py
+dataio/
+dataset/
+hub.py
+main.py
+metric/
+nn/
+optimizers.py
+preprocess/
+pretrain/
+problem/
+run_pretrain.py
+run_while.sh
+schedulers.py
+submit/
+task/
+upstream/
+util/
+utility/
+version.txt
