@@ -1,0 +1,66 @@
+runner:
+  total_steps: 100000
+  gradient_clipping: 1.0
+  gradient_accumulate_steps: 1
+  log_step: 500
+  eval_step: 4000
+  save_step: 4000
+  max_keep: 1
+  eval_dataloaders: [dev]
+  evaluate_ratio: 1.0
+
+optimizer:
+  name: AdamW
+  lr: 1.0e-3
+
+downstream_expert:
+  datarc:
+    concatenate: true
+    num_speakers: 2
+    loss_type: L1
+    mask_type: AM
+    rate: 16000
+    chunk_size: 4.0
+    n_fft: 512
+    hop_length: 160
+    win_length: 400
+    ref_channel: 0
+    spatial_fft: 1024
+    spatial_shift: 320
+    spatial_channels: [0, 2, 4, 6]
+    spatial_fmin: 125
+    spatial_fmax: 3500
+  loaderrc:
+    num_workers: 8
+    train_batchsize: 32
+    eval_batchsize: 1
+    train_dir: /path/to/MDM/train
+    dev_dir: /path/to/MDM/dev
+    test_dir: /path/to/MDM/test
+  modelrc:
+    mode: spatial_pretrain
+    mask_activation: none
+    loss_type: L1
+    mask_type: AM
+    hidden_size: 256
+    rnn_layers: 3
+    dropout: 0.1
+    spatial_encoder:
+      output_dim: 256
+      share_mag_phase_attention: false
+      config:
+        ffn: 1024
+        num_layer_aux: 5
+        max_num_spk: 4
+        sin_cos: true
+        attention_in_aux: 216
+        attention_in: 256
+        ffn_hidden: 1024
+        num_head: 4
+        num_layer: 4
+        dropout: 0.1
+        chunk_size: 4
+        use_posi: false
+        output_activate_function: false
+        max_speakers_per_chunk: 4
+        selected_channel: 0
