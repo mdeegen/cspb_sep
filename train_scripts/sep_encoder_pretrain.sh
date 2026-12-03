@@ -3,7 +3,7 @@
 #SBATCH --nodes=1
 #SBATCH --gres=gpu:a100:1
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=20
+#SBATCH --cpus-per-task=45
 #SBATCH --mem=300G
 #SBATCH --job-name=sep_ami_pretrain_blstm
 #SBATCH --output=logs/sep_ami_pretrain_blstm_%j.log
@@ -33,6 +33,10 @@ for split in train dev test; do
 done
 echo "[sep_encoder] dataset root: $mdm_dir" >&2
 echo "[sep_encoder] config: $config" >&2
+
+echo "Saving results to $exp_dir"
 # TODO auto resume from the last checkpoint in $exp_dir if it exists.
 python3 run_downstream.py --cache_dir "$cache_dir" -p "$exp_dir" -m train -u "$upstream" -d sep_encoder -c "$config" \
   -o "config.runner.total_steps=${total_steps},,config.optimizer.lr=${lr},,config.downstream_expert.loaderrc.train_dir=${mdm_dir}/train,,config.downstream_expert.loaderrc.dev_dir=${mdm_dir}/dev,,config.downstream_expert.loaderrc.test_dir=${mdm_dir}/test"
+
+bash eval_scripts/sep_encoder_ami.sh "$exp_dir"

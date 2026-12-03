@@ -29,43 +29,125 @@ def load_pretrained_mask_head(checkpoint, mask_head):
 
 
 def load_spatial_encoder(
-    config, checkpoint=None, freeze=False, share_mag_phase_attention=True
+    config,
+    checkpoint=None,
+    freeze=False,
+    share_mag_phase_attention=True,
+    checkpoint_type="s3prl",
 ):
     encoder_config = dict(config)
+
     signature = inspect.signature(CSPBSpatialEncoder.__init__)
     if "share_mag_phase_attention" not in signature.parameters:
         raise TypeError(
-            "The isolated sep-encoder Spatial Encoder lacks the attention-sharing parameter"
+            "The isolated sep-encoder Spatial Encoder lacks "
+            "the attention-sharing parameter"
         )
+
     encoder_config["share_mag_phase_attention"] = share_mag_phase_attention
     encoder = CSPBSpatialEncoder(**encoder_config)
+
     if checkpoint:
-        state = torch.load(checkpoint, map_location="cpu", weights_only=False)
-        if "Downstream" in state:
-            downstream = state["Downstream"]
-            encoder_state = None
-            for prefix in ("_spatial_encoder.", "spatial_encoder.", "model.0."):
-                candidate = {
-                    key[len(prefix) :]: value
-                    for key, value in downstream.items()
-                    if key.startswith(prefix)
-                }
-                if candidate:
-                    encoder_state = candidate
-                    break
-            if encoder_state is None:
-                raise RuntimeError(
-                    "No spatial-encoder parameters found in checkpoint; "
-                    f"available keys: {list(downstream)[:10]}"
+        state = torch.load(
+            checkpoint,
+            map_location="cpu",
+            weights_only=False,
+        )
+
+        if checkpoint_type not in {"s3prl", "diarizen"}:
+            raise ValueError(
+                "checkpoint_type must be either 's3prl' or 'diarizen', "
+                f"got {checkpoint_type!r}"
+            )
+
+        if checkpoint_type == "s3prl":
+            if "Downstream" in state:
+                downstream = state["Downstream"]
+                encoder_state = None
+
+                for prefix in (
+                    "_spatial_encoder.",
+                    "spatial_encoder.",
+                    "model.0.",
+                ):
+                    candidate = {
+                        key[len(prefix) :]: value
+                        for key, value in downstream.items()
+                        if key.startswith(prefix)
+                    }
+
+                    if candidate:
+                        encoder_state = candidate
+                        break
+
+                if encoder_state is None:
+                    raise RuntimeError(
+                        "No spatial-encoder parameters found in checkpoint; "
+                        f"available keys: {list(downstream)[:10]}"
+                    )
+
+                state = encoder_state
+            else:
+                state = state.get(
+                    "state_dict",
+                    state.get("model", state),
                 )
-            state = encoder_state
+
+            encoder.load_state_dict(state, strict=True)
+
         else:
-            state = state.get("state_dict", state.get("model", state))
-        encoder.load_state_dict(state, strict=True)
+            # DiariZen stores a direct model state_dict in
+            # checkpoints/best/pytorch_model.bin.
+            state = state.get(
+                "state_dict",
+                state.get("model", state),
+            )
+
+            # Support checkpoints saved with a DDP/module prefix.
+            state = {key.removeprefix("module."): value for key, value in state.items()}
+
+            # The DiariZen diarization classifier is not used by the
+            # separation conditioning encoder.
+            state = {
+                key: value
+                for key, value in state.items()
+                if not key.startswith("classifier.")
+            }
+
+            missing, unexpected = encoder.load_state_dict(
+                state,
+                strict=False,
+            )
+
+            allowed_missing = {
+                key for key in encoder.state_dict() if key.startswith("classifier.")
+            }
+
+            unexpected_missing = set(missing) - allowed_missing
+
+            if unexpected_missing:
+                raise RuntimeError(
+                    "Unexpected missing keys while loading DiariZen "
+                    f"checkpoint: {sorted(unexpected_missing)}"
+                )
+
+            if unexpected:
+                raise RuntimeError(
+                    "Unexpected keys while loading DiariZen checkpoint: "
+                    f"{sorted(unexpected)}"
+                )
+
+            print(
+                "Loaded DiariZen encoder weights. "
+                f"Ignored classifier keys: {sorted(allowed_missing)}"
+            )
+
     if freeze:
         for parameter in encoder.parameters():
             parameter.requires_grad_(False)
+
         encoder.eval()
+
     return encoder
 
 

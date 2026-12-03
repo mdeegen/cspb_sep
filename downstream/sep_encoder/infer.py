@@ -223,7 +223,14 @@ class S3PRLModel(nn.Module):
 
                 input_feature = torch.cat([features, torch.log1p(src_stft_mag)], dim=-1)
 
-                if self.downstream.model.conditioning_type == "predicted_mask":
+                modelrc = getattr(self.downstream.model, "modelrc", {}) or {}
+                conditioning_type = getattr(
+                    self.downstream.model,
+                    "conditioning_type",
+                    modelrc.get("conditioning_type", "embedding"),
+                )
+
+                if conditioning_type == "predicted_mask":
                     mask_config = self.downstream.model.modelrc["mask_conditioning"]
                     mask_input = (
                         torch.cat([conditioning, torch.log1p(src_stft_mag)], dim=-1)

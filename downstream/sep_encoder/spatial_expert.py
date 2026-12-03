@@ -52,6 +52,10 @@ class DownstreamExpert(BaseExpert):
             freeze=self.mode == "conditioned"
             and self.modelrc["spatial_encoder"].get("freeze", True),
             share_mag_phase_attention=self.share_mag_phase_attention,
+            checkpoint_type=self.modelrc["spatial_encoder"].get(
+                "checkpoint_type",
+                "s3prl",
+            ),
         )
         bins = self.datarc["n_fft"] // 2 + 1
         mask_activation = self.modelrc.get("mask_activation", "none")
